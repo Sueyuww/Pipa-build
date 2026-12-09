@@ -25,6 +25,7 @@ jobs:
           make $ARGS olddefconfig
           grep -E "MODULE_SIG|MODVERSIONS|MODULE_FORCE" out/.config
           make $ARGS -j$(nproc) 2>&1 | tee build.log
+                  ls src/arch/arm64/boot/dts/qcom | grep -i -E "kona|pipa|xiaomi|sm8250" || true
           make $ARGS dtbs 2>&1 | tee -a build.log
       - name: Package AnyKernel3 zip
         run: |
