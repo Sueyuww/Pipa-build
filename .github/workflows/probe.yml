@@ -1,0 +1,14 @@
+name: Probe pipa source
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone pipa-t-oss
+        run: git clone --depth=1 -b pipa-t-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git src
+      - name: Show info
+        run: |
+          cd src
+          head -5 Makefile
+          ls arch/arm64/configs | grep -i -E "pipa|vendor"
+          ls arch/arm64/configs/vendor 2>/dev/null | head -50
