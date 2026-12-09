@@ -25,14 +25,43 @@ jobs:
           make $ARGS olddefconfig
           grep -E "MODULE_SIG|MODVERSIONS|MODULE_FORCE" out/.config
           make $ARGS -j$(nproc) 2>&1 | tee build.log
+      - name: Package AnyKernel3 zip
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git ak3
+          cp src/out/arch/arm64/boot/Image ak3/Image
+          cd ak3
+          rm -rf .git .github README.md
+          cat > anykernel.sh <<'EOF'
+          properties() { '
+          kernel.string=pipa custom kernel
+          do.devicecheck=0
+          do.modules=0
+          do.systemless=0
+          do.cleanup=1
+          do.cleanuponabort=0
+          device.name1=pipa
+          supported.versions=
+          supported.patchlevels=
+          supported.vendorpatchlevels=
+          '; }
+          block=boot;
+          is_slot_device=auto;
+          ramdisk_compression=auto;
+          patch_vbmeta_flag=auto;
+          . tools/ak3-core.sh;
+          dump_boot;
+          write_boot;
+          EOF
+          sed -i 's/^          //' anykernel.sh
+          zip -r9 ../pipa-kernel-ak3.zip *
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pipa-kernel
           path: |
+            pipa-kernel-ak3.zip
             src/out/arch/arm64/boot/Image*
-            src/out/arch/arm64/boot/dts/**/*.dtb
             src/out/.config
             src/build.log
           if-no-files-found: warn
