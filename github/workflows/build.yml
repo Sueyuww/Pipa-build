@@ -1,0 +1,38 @@
+name: Build pipa kernel
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio zip lz4 python3 device-tree-compiler
+      - name: Get kernel source
+        run: git clone --depth=1 -b pipa-t-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git src
+      - name: Get Clang
+        run: git clone --depth=1 https://github.com/kdrag0n/proton-clang.git clang
+      - name: Build
+        shell: bash
+        run: |
+          cd src
+          export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
+          DEF=pipa_user_defconfig
+          [ -f arch/arm64/configs/vendor/pipa_user_defconfig ] && DEF=vendor/pipa_user_defconfig
+          ARGS="O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
+          make $ARGS $DEF
+          scripts/config --file out/.config -e MODULES -e MODULE_UNLOAD -e MODULE_FORCE_LOAD -d MODULE_SIG -d MODULE_SIG_FORCE -d MODULE_SIG_ALL -d MODVERSIONS
+          make $ARGS olddefconfig
+          grep -E "MODULE_SIG|MODVERSIONS|MODULE_FORCE" out/.config
+          make $ARGS -j$(nproc) 2>&1 | tee build.log
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipa-kernel
+          path: |
+            src/out/arch/arm64/boot/Image*
+            src/out/arch/arm64/boot/dts/**/*.dtb
+            src/out/.config
+            src/build.log
+          if-no-files-found: warn
