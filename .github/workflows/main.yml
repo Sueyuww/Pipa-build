@@ -25,10 +25,14 @@ jobs:
           make $ARGS olddefconfig
           grep -E "MODULE_SIG|MODVERSIONS|MODULE_FORCE" out/.config
           make $ARGS -j$(nproc) 2>&1 | tee build.log
+          make $ARGS dtbs 2>&1 | tee -a build.log
       - name: Package AnyKernel3 zip
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git ak3
           cp src/out/arch/arm64/boot/Image ak3/Image
+          DTBS=$(find src/out/arch/arm64/boot/dts -name "*pipa*.dtb")
+          [ -z "$DTBS" ] && DTBS=$(find src/out/arch/arm64/boot/dts -name "*.dtb")
+          cat $DTBS > ak3/dtb
           cd ak3
           rm -rf .git .github README.md
           cat > anykernel.sh <<'EOF'
